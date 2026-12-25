@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coffee Grinder Setting Converter — C40 • K-Ultra • ZP6S • EK43 • K1</title>
+  <meta name="description" content="Convert grind settings in either direction between the Comandante C40, 1Zpresso K-Ultra, 1Zpresso ZP6 / ZP6S, Mahlkönig EK43, and K1 using linear regression." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            coffee: {
+              50: '#fbf7f2',
+              100: '#f5ece1',
+              200: '#ead6bf',
+              300: '#dcb892',
+              400: '#cc935f',
+              500: '#bc753a',
+              600: '#9e5d2c',
+              700: '#7f4724',
+              800: '#5e341c',
+              900: '#3c2113',
+              950: '#211109',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Grinder setting sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #bc753a;
+      border: 3px solid #fbf7f2;
+      box-shadow: 0 2px 6px rgba(33, 17, 9, 0.3);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    .dark input[type="range"]::-webkit-slider-thumb {
+      background: #dca36d;
+      border-color: #211109;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #bc753a;
+      border: 3px solid #fbf7f2;
+      box-shadow: 0 2px 6px rgba(33, 17, 9, 0.3);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .dark input[type="range"]::-moz-range-thumb {
+      background: #dca36d;
+      border-color: #211109;
+    }
+
+    /* Accordion transition */
+    details > summary {
+      list-style: none;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+    details[open] .chevron-icon {
+      transform: rotate(180deg);
+    }
+    .chevron-icon {
+      transition: transform 0.2s ease;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased bg-coffee-50 text-coffee-950 dark:bg-[#160f0b] dark:text-coffee-50 min-h-screen transition-colors duration-200">
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div class="bg-coffee-900 text-coffee-50 dark:bg-coffee-200 dark:text-coffee-950 px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 text-sm font-medium border border-coffee-700/40 dark:border-coffee-400/40">
+      <svg class="w-4 h-4 text-amber-400 dark:text-coffee-800 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toastText">Settings copied!</span>
+    </div>
+  </div>
+
+  <!-- Main container -->
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-coffee-600 to-coffee-900 dark:from-coffee-400 dark:to-coffee-600 flex items-center justify-center shadow-md shrink-0">
+          <!-- Coffee bean icon -->
+          <svg class="w-7 h-7 text-coffee-50 dark:text-coffee-950" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M17.5 3.5c-2.6-1.8-6.8-1-9.6 1.8-2.8 2.8-3.6 7-1.8 9.6.3.4.9.5 1.3.2 1.2-1 2.2-2.7 3.1-4.5.9-1.8 1.9-3.5 3.5-4.5 1-.6 2.1-1 3.3-1.1.6-.1.8-.9.2-1.5z"/>
+            <path d="M19.9 8.7c-.2-.5-.8-.6-1.2-.3-1.3 1-2.2 2.7-3.1 4.5-.9 1.8-1.9 3.5-3.5 4.5-1 .6-2.2 1-3.4 1.1-.6.1-.8.9-.2 1.4 2.6 1.8 6.8 1 9.6-1.8 2.8-2.8 3.6-6.9 1.8-9.4z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-coffee-950 dark:text-coffee-50">
+            Coffee Grinder Setting Converter
+          </h1>
+          <p class="text-sm text-coffee-700 dark:text-coffee-300">
+            Linear calibration for the C40, K-Ultra, ZP6 / ZP6S, EK43, and K1
+          </p>
+        </div>
+      </div>
+
+      <!-- Header actions -->
+      <div class="flex items-center gap-2.5 self-start sm:self-center">
+        <button id="copyBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-coffee-800 hover:bg-coffee-900 text-coffee-50 dark:bg-coffee-400 dark:hover:bg-coffee-300 dark:text-coffee-950 shadow-sm transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span>Copy settings</span>
+        </button>
+
+        <button id="themeToggle" type="button" aria-label="Toggle light and dark mode" class="p-2.5 rounded-xl bg-coffee-200/70 hover:bg-coffee-200 text-coffee-900 dark:bg-coffee-900 dark:hover:bg-coffee-800 dark:text-coffee-200 border border-coffee-300/60 dark:border-coffee-700/60 transition-colors cursor-pointer">
+          <!-- Sun icon (shown in dark mode) -->
+          <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"></circle>
+            <path stroke-linecap="round" d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+          </svg>
+          <!-- Moon icon (shown in light mode) -->
+          <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Grind range and warnings -->
+    <section class="mb-6 rounded-2xl bg-white dark:bg-[#221610] border border-coffee-200 dark:border-coffee-800/70 p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-coffee-600 dark:text-coffee-400">
+            Grind range
+          </span>
+          <span id="grindBadge" class="inline-flex items-center px-3 py-1 rounded-full text-sm font-bold bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200 border border-amber-300/60 dark:border-amber-700/50">
+            Medium
+          </span>
+          <span id="c40RefLabel" class="text-sm text-coffee-700 dark:text-coffee-300 font-medium">
+            C40 reference: <strong class="text-coffee-950 dark:text-coffee-50">20</strong> clicks
+          </span>
+        </div>
+
+        <!-- Source grinder selector -->
+        <div class="flex items-center gap-2 text-xs sm:text-sm">
+          <label for="sourceSelect" class="text-coffee-600 dark:text-coffee-400 font-medium whitespace-nowrap">
+            Source grinder:
+          </label>
+          <select id="sourceSelect" class="rounded-lg bg-coffee-50 dark:bg-coffee-950 border border-coffee-300 dark:border-coffee-700 px-3 py-1.5 font-semibold text-coffee-950 dark:text-coffee-100 focus:outline-none focus:ring-2 focus:ring-coffee-500">
+            <option value="c40">Comandante C40</option>
+            <option value="kultra">1Zpresso K-Ultra</option>
+            <option value="zp6">1Zpresso ZP6 / ZP6S</option>
+            <option value="ek43">Mahlkönig EK43</option>
+            <option value="k1">Timemore / K1</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Grind size scale (7 to 34 C40 clicks) -->
+      <div class="mt-4">
+        <div class="h-2.5 w-full rounded-full bg-coffee-100 dark:bg-coffee-950 overflow-hidden border border-coffee-200/70 dark:border-coffee-800/60">
+          <div id="grindBar" class="h-full rounded-full bg-gradient-to-r from-coffee-400 via-amber-500 to-coffee-800 dark:from-coffee-300 dark:via-amber-400 dark:to-coffee-600 transition-all duration-150" style="width: 48%;"></div>
+        </div>
+        <div class="flex justify-between text-[11px] text-coffee-600 dark:text-coffee-400 mt-1.5 font-medium">
+          <span>Fine (7–12)</span>
+          <span class="hidden sm:inline">Medium-Fine (13–18)</span>
+          <span>Medium (19–22)</span>
+          <span class="hidden sm:inline">Medium-Coarse (22–26)</span>
+          <span>Coarse (27–32+)</span>
+        </div>
+      </div>
+
+      <!-- Extrapolation warning (below 14 C40 clicks) -->
+      <div id="extrapolationNotice" class="hidden mt-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+        <svg class="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+        </svg>
+        <span>
+          <strong>Extrapolation:</strong> Settings below <strong>14 C40 clicks</strong> fall outside the measured range and may vary slightly in practice.
+        </span>
+      </div>
+    </section>
+
+    <!-- Grinder cards -->
+    <main class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+      <!-- Comandante C40 -->
+      <article data-card="c40" class="grinder-card rounded-2xl bg-white dark:bg-[#221610] border-2 border-coffee-500/80 dark:border-coffee-400/80 p-5 shadow-sm transition-all">
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-coffee-100 text-coffee-800 dark:bg-coffee-900 dark:text-coffee-200 mb-1">
+              Reference grinder
+            </span>
+            <h2 class="text-lg font-bold text-coffee-950 dark:text-coffee-50">Comandante C40</h2>
+            <p class="text-xs text-coffee-600 dark:text-coffee-400">Whole clicks (0, 1, 2…)</p>
+          </div>
+          <span class="text-xs font-semibold text-coffee-500 dark:text-coffee-400">x</span>
+        </div>
+
+        <div class="flex items-center gap-2 mb-3">
+          <button type="button" data-step="-1" data-target="c40" class="step-btn w-10 h-10 rounded-xl bg-coffee-100 hover:bg-coffee-200 dark:bg-coffee-900 dark:hover:bg-coffee-800 text-coffee-900 dark:text-coffee-100 font-bold text-lg flex items-center justify-center transition-colors cursor-pointer">−</button>
+          <input id="input-c40" type="number" step="1" min="0" max="50" value="20" class="w-full text-center text-2xl font-extrabold rounded-xl bg-coffee-50 dark:bg-coffee-950 border border-coffee-200 dark:border-coffee-800 py-1.5 text-coffee-950 dark:text-coffee-50 focus:outline-none focus:ring-2 focus:ring-coffee-500" />
+          <button type="button" data-step="1" data-target="c40" class="step-btn w-10 h-10 rounded-xl bg-coffee-100 hover:bg-coffee-200 dark:bg-coffee-900 dark:hover:bg-coffee-800 text-coffee-900 dark:text-coffee-100 font-bold text-lg flex items-center justify-center transition-colors cursor-pointer">+</button>
+        </div>
+
+        <input id="slider-c40" type="range" min="7" max="40" step="1" value="20" class="w-full bg-coffee-200 dark:bg-coffee-800" />
+        <div class="flex justify-between text-[11px] text-coffee-500 dark:text-coffee-400 mt-1">
+          <span>7</span>
+          <span>14 (lowest measured)</span>
+          <span>40</span>
+        </div>
+      </article>
+
+      <!-- 1Zpresso K-Ultra -->
+      <article data-card="kultra" class="grinder-card rounded-2xl bg-white dark:bg-[#221610] border border-coffee-200 dark:border-coffee-800/70 p-5 shadow-sm transition-all">
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-coffee-100/80 text-coffee-700 dark:bg-coffee-900/70 dark:text-coffee-300 mb-1">
+              1Zpresso
+            </span>
+            <h2 class="text-lg font-bold text-coffee-950 dark:text-coffee-50">K-Ultra</h2>
+            <p class="text-xs text-coffee-600 dark:text-coffee-400">Setting (one decimal place)</p>
+          </div>
+          <span class="text-xs font-medium text-coffee-500 dark:text-coffee-400">R² 0.9998</span>
+        </div>
+
+        <div class="flex items-center gap-2 mb-3">
+          <button type="button" data-step="-0.1" data-target="kultra" class="step-btn w-10 h-10 rounded-xl bg-coffee-100 hover:bg-coffee-200 dark:bg-coffee-900 dark:hover:bg-coffee-800 text-coffee-900 dark:text-coffee-100 font-bold text-lg flex items-center justify-center transition-colors cursor-pointer">−</button>
+          <input id="input-kultra" type="number" step="0.1" min="0" max="16" value="6.4" class="w-full text-center text-2xl font-extrabold rounded-xl bg-coffee-50 dark:bg-coffee-950 border border-coffee-200 dark:border-coffee-800 py-1.5 text-coffee-950 dark:text-coffee-50 focus:outline-none focus:ring-2 focus:ring-coffee-500" />
+          <button type="button" data-step="0.1" data-target="kultra" class="step-btn w-10 h-10 rounded-xl bg-coffee-100 hover:bg-coffee-200 dark:bg-coffee-900 dark:hover:bg-coffee-800 text-coffee-900 dark:text-coffee-100 font-bold text-lg flex items-center justify-center transition-colors cursor-pointer">+</button>
+        </div>
+
+        <input id="slider-kultra" type="range" min="2.4" max="12.6" step="0.1" value="6.4" class="w-full bg-coffee-200 dark:bg-coffee-800" />
+        <div class="flex justify-between text-[11px] text-coffee-500 dark:text-coffee-400 mt-1">
+          <span>2.4</span>
+          <span>4.6</span>
+          <span>12.6</span>
+        </div>
+      </article>
+
+      <!-- 1Zpresso ZP6 / ZP6S -->
+      <article data-card="zp6" class="grinder-card rounded-2xl bg-white dark:bg-[#221610] border border-coffee-200 dark:border-coffee-800/70 p-5 shadow-sm transition-all">
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-coffee-100/80 text-coffee-700 dark:bg-coffee-900/70 dark:text-coffee-300 mb-1">
+              1Zpresso
+            </span>
+            <h2 class="text-lg font-bold text-coffee-950 dark:text-coffee-50">ZP6 / ZP6S</h2>
+            <p class="text-xs text-coffee-600 dark:text-coffee-400">Setting (one decimal place)</p>
+          </div>
+          <span class="text-xs font-medium text-coffee-500 dark:text-coffee-400">R² 0.9997</span>
+        </div>
+
+        <div class="flex items-center gap-2 mb-3">
+          <button type="button" data-step="-0.1" data-target="zp6" class="step-btn w-10 h-10 rounded-xl bg-coffee-100 hover:bg-coffee-200 dark:bg-coffee-900 dark:hover:bg-coffee-800 text-coffee-900 dark:text-coffee-100 font-bold text-lg flex items-center justify-center transition-colors cursor-pointer">−</button>
+          <input id="input-zp6" type="number" step="0.1" min="-5" max="15" value="3.7" class="w-full text-center text-2xl font-extrabold rounded-xl bg-coffee-50 dark:bg-coffee-950 border border-coffee-200 dark:border-coffee-800 py-1.5 text-coffee-950 dark:text-coffee-50 focus:outline-none focus:ring-2 focus:ring-coffee-500" />
+          <button type="button" data-step="0.1" data-target="zp6" class="step-btn w-10 h-10 rounded-xl bg-coffee-100 hover:bg-coffee-200 dark:bg-coffee-900 dark:hover:bg-coffee-800 text-coffee-900 dark:text-coffee-100 font-bold text-lg flex items-center justify-center transition-colors cursor-pointer">+</button>
+        </div>
+
+        <input id="slider-zp6" type="range" min="-0.5" max="10.3" step="0.1" value="3.7" class="w-full bg-coffee-200 dark:bg-coffee-800" />
+        <div class="flex justify-between text-[11px] text-coffee-500 dark:text-coffee-400 mt-1">
+          <span>-0.5</span>
+          <span>1.8</span>
+          <span>10.3</span>
+        </div>
+        <p id="warn-zp6" class="hidden mt-2 text-[11px] font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 rounded-lg px-2.5 py-1.5">
+          Below the estimated zero point (<em>burr touch</em> at about 8.6 C40 clicks).
+        </p>
+      </article>
+
+      <!-- Mahlkönig EK43 -->
+      <article data-card="ek43" class="grinder-card rounded-2xl bg-white dark:bg-[#221610] border border-coffee-200 dark:border-coffee-800/70 p-5 shadow-sm transition-all">
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-coffee-100/80 text-coffee-700 dark:bg-coffee-900/70 dark:text-coffee-300 mb-1">
+              Mahlkönig
+            </span>
+            <h2 class="text-lg font-bold text-coffee-950 dark:text-coffee-50">EK43</h2>
+            <p class="text-xs text-coffee-600 dark:text-coffee-400">Setting (one decimal place)</p>
+          </div>
+          <span class="text-xs font-medium text-coffee-500 dark:text-coffee-400">R² 0.9999</span>
+        </div>
+
+        <div class="flex items-center gap-2 mb-3">
+          <button type="button" data-step="-0.1" data-target="ek43" class="step-btn w-10 h-10 rounded-xl bg-coffee-100 hover:bg-coffee-200 dark:bg-coffee-900 dark:hover:bg-coffee-800 text-coffee-900 dark:text-coffee-100 font-bold text-lg flex items-center justify-center transition-colors cursor-pointer">−</button>
+          <input id="input-ek43" type="number" step="0.1" min="-5" max="25" value="8.1" class="w-full text-center text-2xl font-extrabold rounded-xl bg-coffee-50 dark:bg-coffee-950 border border-coffee-200 dark:border-coffee-800 py-1.5 text-coffee-950 dark:text-coffee-50 focus:outline-none focus:ring-2 focus:ring-coffee-500" />
+          <button type="button" data-step="0.1" data-target="ek43" class="step-btn w-10 h-10 rounded-xl bg-coffee-100 hover:bg-coffee-200 dark:bg-coffee-900 dark:hover:bg-coffee-800 text-coffee-900 dark:text-coffee-100 font-bold text-lg flex items-center justify-center transition-colors cursor-pointer">+</button>
+        </div>
+
+        <input id="slider-ek43" type="range" min="0.1" max="20.4" step="0.1" value="8.1" class="w-full bg-coffee-200 dark:bg-coffee-800" />
+        <div class="flex justify-between text-[11px] text-coffee-500 dark:text-coffee-400 mt-1">
+          <span>0.1</span>
+          <span>4.4</span>
+          <span>20.4</span>
+        </div>
+        <p id="warn-ek43" class="hidden mt-2 text-[11px] font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 rounded-lg px-2.5 py-1.5">
+          Below the estimated zero point (<em>burr touch</em> at about 6.8 C40 clicks).
+        </p>
+      </article>
+
+      <!-- Timemore / K1 -->
+      <article data-card="k1" class="grinder-card rounded-2xl bg-white dark:bg-[#221610] border border-coffee-200 dark:border-coffee-800/70 p-5 shadow-sm transition-all md:col-span-2 lg:col-span-2">
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-coffee-100/80 text-coffee-700 dark:bg-coffee-900/70 dark:text-coffee-300 mb-1">
+              Timemore / K1
+            </span>
+            <h2 class="text-lg font-bold text-coffee-950 dark:text-coffee-50">K1</h2>
+            <p class="text-xs text-coffee-600 dark:text-coffee-400">Rounded to whole clicks</p>
+          </div>
+          <span class="text-xs font-medium text-coffee-500 dark:text-coffee-400">R² 0.9999</span>
+        </div>
+
+        <div class="flex items-center gap-2 mb-3 max-w-md">
+          <button type="button" data-step="-1" data-target="k1" class="step-btn w-10 h-10 rounded-xl bg-coffee-100 hover:bg-coffee-200 dark:bg-coffee-900 dark:hover:bg-coffee-800 text-coffee-900 dark:text-coffee-100 font-bold text-lg flex items-center justify-center transition-colors cursor-pointer">−</button>
+          <input id="input-k1" type="number" step="1" min="0" max="200" value="74" class="w-full text-center text-2xl font-extrabold rounded-xl bg-coffee-50 dark:bg-coffee-950 border border-coffee-200 dark:border-coffee-800 py-1.5 text-coffee-950 dark:text-coffee-50 focus:outline-none focus:ring-2 focus:ring-coffee-500" />
+          <button type="button" data-step="1" data-target="k1" class="step-btn w-10 h-10 rounded-xl bg-coffee-100 hover:bg-coffee-200 dark:bg-coffee-900 dark:hover:bg-coffee-800 text-coffee-900 dark:text-coffee-100 font-bold text-lg flex items-center justify-center transition-colors cursor-pointer">+</button>
+        </div>
+
+        <input id="slider-k1" type="range" min="25" max="149" step="1" value="74" class="w-full bg-coffee-200 dark:bg-coffee-800" />
+        <div class="flex justify-between text-[11px] text-coffee-500 dark:text-coffee-400 mt-1">
+          <span>25</span>
+          <span>51 (≈14 C40)</span>
+          <span>149</span>
+        </div>
+      </article>
+    </main>
+
+    <!-- Interactive reference table -->
+    <section class="mb-6 rounded-2xl bg-white dark:bg-[#221610] border border-coffee-200 dark:border-coffee-800/70 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-coffee-200/80 dark:border-coffee-800/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-coffee-950 dark:text-coffee-50">
+            Quick Reference
+          </h2>
+          <p class="text-xs text-coffee-600 dark:text-coffee-400">
+            Select any row to apply its reference setting in the converter.
+          </p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-coffee-50/90 dark:bg-coffee-950/60 text-coffee-700 dark:text-coffee-300 text-xs uppercase tracking-wider">
+            <tr>
+              <th class="px-4 py-3 font-semibold">Grind Size</th>
+              <th class="px-4 py-3 font-semibold text-center">C40</th>
+              <th class="px-4 py-3 font-semibold text-center">K-Ultra</th>
+              <th class="px-4 py-3 font-semibold text-center">ZP6 / ZP6S</th>
+              <th class="px-4 py-3 font-semibold text-center">EK43</th>
+              <th class="px-4 py-3 font-semibold text-center">K1</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-coffee-100 dark:divide-coffee-800/50" id="referenceTableBody">
+            <!-- Populated by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Collapsible regression details -->
+    <section class="rounded-2xl bg-white dark:bg-[#221610] border border-coffee-200 dark:border-coffee-800/70 shadow-sm overflow-hidden">
+      <details>
+        <summary class="px-5 py-4 flex items-center justify-between cursor-pointer select-none hover:bg-coffee-50/70 dark:hover:bg-coffee-950/30 transition-colors">
+          <div>
+            <h2 class="text-base font-bold text-coffee-950 dark:text-coffee-50">
+              Linear equations (y = ax + b)
+            </h2>
+            <p class="text-xs text-coffee-600 dark:text-coffee-400">
+              All regressions use the C40 as the reference, with R² &gt; 0.9997.
+            </p>
+          </div>
+          <svg class="chevron-icon w-5 h-5 text-coffee-600 dark:text-coffee-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </summary>
+
+        <div class="px-5 pb-5 pt-2 border-t border-coffee-100 dark:border-coffee-800/60">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+            <div class="rounded-xl bg-coffee-50 dark:bg-coffee-950/60 p-3.5 border border-coffee-200/70 dark:border-coffee-800/50">
+              <div class="flex justify-between items-center mb-1">
+                <strong class="text-coffee-900 dark:text-coffee-100">K-Ultra</strong>
+                <span class="text-[11px] font-semibold text-coffee-600 dark:text-coffee-400">R² = 0.9998</span>
+              </div>
+              <code class="block text-coffee-800 dark:text-coffee-200">y = 0.3095 · x + 0.2544</code>
+              <code class="block text-coffee-600 dark:text-coffee-400 mt-1">Inverse: x = (y - 0.2544) / 0.3095</code>
+            </div>
+
+            <div class="rounded-xl bg-coffee-50 dark:bg-coffee-950/60 p-3.5 border border-coffee-200/70 dark:border-coffee-800/50">
+              <div class="flex justify-between items-center mb-1">
+                <strong class="text-coffee-900 dark:text-coffee-100">ZP6 / ZP6S</strong>
+                <span class="text-[11px] font-semibold text-coffee-600 dark:text-coffee-400">R² = 0.9997</span>
+              </div>
+              <code class="block text-coffee-800 dark:text-coffee-200">y = 0.3294 · x - 2.8383</code>
+              <code class="block text-coffee-600 dark:text-coffee-400 mt-1">Inverse: x = (y + 2.8383) / 0.3294</code>
+            </div>
+
+            <div class="rounded-xl bg-coffee-50 dark:bg-coffee-950/60 p-3.5 border border-coffee-200/70 dark:border-coffee-800/50">
+              <div class="flex justify-between items-center mb-1">
+                <strong class="text-coffee-900 dark:text-coffee-100">EK43</strong>
+                <span class="text-[11px] font-semibold text-coffee-600 dark:text-coffee-400">R² = 0.9999</span>
+              </div>
+              <code class="block text-coffee-800 dark:text-coffee-200">y = 0.6139 · x - 4.1859</code>
+              <code class="block text-coffee-600 dark:text-coffee-400 mt-1">Inverse: x = (y + 4.1859) / 0.6139</code>
+            </div>
+
+            <div class="rounded-xl bg-coffee-50 dark:bg-coffee-950/60 p-3.5 border border-coffee-200/70 dark:border-coffee-800/50">
+              <div class="flex justify-between items-center mb-1">
+                <strong class="text-coffee-900 dark:text-coffee-100">K1</strong>
+                <span class="text-[11px] font-semibold text-coffee-600 dark:text-coffee-400">R² = 0.9999</span>
+              </div>
+              <code class="block text-coffee-800 dark:text-coffee-200">y = 3.7377 · x - 0.9458</code>
+              <code class="block text-coffee-600 dark:text-coffee-400 mt-1">Inverse: x = (y + 0.9458) / 3.7377</code>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <footer class="text-center text-xs text-coffee-600 dark:text-coffee-400 mt-8">
+      Hosted on GitHub Pages. All conversions run in your browser.
+    </footer>
+  </div>
+
+  <script>
+    // Linear equations using C40 clicks as the reference (x)
+    const GRINDERS = {
+      c40: {
+        name: 'C40',
+        decimals: 0,
+        fromC40: (x) => x,
+        toC40: (y) => y,
+      },
+      kultra: {
+        name: 'K-Ultra',
+        decimals: 1,
+        fromC40: (x) => 0.3095 * x + 0.2544,
+        toC40: (y) => (y - 0.2544) / 0.3095,
+      },
+      zp6: {
+        name: 'ZP6 / ZP6S',
+        decimals: 1,
+        fromC40: (x) => 0.3294 * x - 2.8383,
+        toC40: (y) => (y + 2.8383) / 0.3294,
+      },
+      ek43: {
+        name: 'EK43',
+        decimals: 1,
+        fromC40: (x) => 0.6139 * x - 4.1859,
+        toC40: (y) => (y + 4.1859) / 0.6139,
+      },
+      k1: {
+        name: 'K1',
+        decimals: 0,
+        fromC40: (x) => 3.7377 * x - 0.9458,
+        toC40: (y) => (y + 0.9458) / 3.7377,
+      },
+    };
+
+    // Reference ranges in C40 clicks
+    const REFERENCE_RANGES = [
+      { label: 'Fine', min: 7, max: 12, mid: 10 },
+      { label: 'Medium-Fine', min: 13, max: 18, mid: 16 },
+      { label: 'Medium', min: 19, max: 22, mid: 20 },
+      { label: 'Medium-Coarse', min: 22, max: 26, mid: 24 },
+      { label: 'Coarse', min: 27, max: 32, mid: 29 },
+    ];
+
+    let activeSource = 'c40';
+    let currentC40 = 20;
+
+    // Format C40 and K1 as whole clicks and other settings to one decimal place
+    function formatValue(key, val) {
+      if (GRINDERS[key].decimals === 0) {
+        return Math.round(val).toString();
+      }
+      return (Math.round(val * 10) / 10).toFixed(1);
+    }
+
+    // Determine the grind range from rounded C40 clicks
+    function getGrindCategory(c40Val) {
+      const r = Math.round(c40Val);
+      if (r < 7) return 'Extra Fine';
+      if (r <= 12) return 'Fine';
+      if (r <= 18) return 'Medium-Fine';
+      if (r < 22) return 'Medium';
+      if (r === 22) return 'Medium / Medium-Coarse';
+      if (r <= 26) return 'Medium-Coarse';
+      if (r <= 32) return 'Coarse';
+      return 'Extra Coarse';
+    }
+
+    // Highlight the active source grinder
+    function highlightActiveCard(sourceKey) {
+      activeSource = sourceKey;
+      const select = document.getElementById('sourceSelect');
+      if (select.value !== sourceKey) select.value = sourceKey;
+
+      document.querySelectorAll('.grinder-card').forEach((card) => {
+        const isActive = card.dataset.card === sourceKey;
+        card.classList.toggle('border-2', isActive);
+        card.classList.toggle('border-coffee-500/80', isActive);
+        card.classList.toggle('dark:border-coffee-400/80', isActive);
+        card.classList.toggle('border', !isActive);
+        card.classList.toggle('border-coffee-200', !isActive);
+        card.classList.toggle('dark:border-coffee-800/70', !isActive);
+      });
+    }
+
+    // Update all grinder settings from the C40 reference
+    function updateAllFromC40(c40Value, sourceKey) {
+      if (!Number.isFinite(c40Value)) return;
+      currentC40 = c40Value;
+
+      Object.keys(GRINDERS).forEach((key) => {
+        const raw = GRINDERS[key].fromC40(c40Value);
+        const input = document.getElementById(`input-${key}`);
+        const slider = document.getElementById(`slider-${key}`);
+
+        if (key !== sourceKey && document.activeElement !== input) {
+          input.value = formatValue(key, raw);
+        }
+        if (slider) {
+          const min = parseFloat(slider.min);
+          const max = parseFloat(slider.max);
+          slider.value = Math.min(max, Math.max(min, raw));
+        }
+
+        // Show warnings for negative ZP6 / ZP6S and EK43 settings
+        if (key === 'zp6' || key === 'ek43') {
+          const warnEl = document.getElementById(`warn-${key}`);
+          warnEl.classList.toggle('hidden', raw >= 0);
+        }
+      });
+
+      // Update the grind range and scale
+      const c40Rounded = Math.round(c40Value);
+      document.getElementById('grindBadge').textContent = getGrindCategory(c40Value);
+      document.getElementById('c40RefLabel').innerHTML =
+        `C40 reference: <strong class="text-coffee-950 dark:text-coffee-50">${c40Rounded}</strong> clicks`;
+
+      const pct = Math.min(100, Math.max(0, ((c40Value - 7) / (34 - 7)) * 100));
+      document.getElementById('grindBar').style.width = `${pct}%`;
+
+      // Extrapolation warning (below 14 C40 clicks)
+      document.getElementById('extrapolationNotice').classList.toggle('hidden', c40Rounded >= 14);
+    }
+
+    // Build the interactive reference table
+    function renderReferenceTable() {
+      const tbody = document.getElementById('referenceTableBody');
+      tbody.innerHTML = REFERENCE_RANGES.map((row) => {
+        const kUltra = `${formatValue('kultra', GRINDERS.kultra.fromC40(row.min))} – ${formatValue('kultra', GRINDERS.kultra.fromC40(row.max))}`;
+        const zp6MinRaw = GRINDERS.zp6.fromC40(row.min);
+        const zp6 = `${formatValue('zp6', zp6MinRaw)}${zp6MinRaw < 0 ? '*' : ''} – ${formatValue('zp6', GRINDERS.zp6.fromC40(row.max))}`;
+        const ek43 = `${formatValue('ek43', GRINDERS.ek43.fromC40(row.min))} – ${formatValue('ek43', GRINDERS.ek43.fromC40(row.max))}`;
+        const k1 = `${formatValue('k1', GRINDERS.k1.fromC40(row.min))} – ${formatValue('k1', GRINDERS.k1.fromC40(row.max))}`;
+
+        return `
+          <tr data-mid="${row.mid}" class="hover:bg-coffee-50 dark:hover:bg-coffee-900/40 cursor-pointer transition-colors">
+            <td class="px-4 py-3 font-semibold text-coffee-900 dark:text-coffee-100">${row.label}</td>
+            <td class="px-4 py-3 text-center font-bold text-coffee-800 dark:text-coffee-200">${row.min} – ${row.max}</td>
+            <td class="px-4 py-3 text-center text-coffee-700 dark:text-coffee-300">${kUltra}</td>
+            <td class="px-4 py-3 text-center text-coffee-700 dark:text-coffee-300">${zp6}</td>
+            <td class="px-4 py-3 text-center text-coffee-700 dark:text-coffee-300">${ek43}</td>
+            <td class="px-4 py-3 text-center text-coffee-700 dark:text-coffee-300">${k1}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('tr').forEach((tr) => {
+        tr.addEventListener('click', () => {
+          const mid = parseFloat(tr.dataset.mid);
+          highlightActiveCard('c40');
+          document.getElementById('input-c40').value = formatValue('c40', mid);
+          updateAllFromC40(mid, 'c40');
+          showToast(`Reference setting applied: C40 at ${mid} clicks`);
+        });
+      });
+    }
+
+    // Toast notification
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    // Copy settings from the page or an iframe
+    function copyRecipe() {
+      const text = [
+        `Grind size: ${getGrindCategory(currentC40)}`,
+        `• Comandante C40: ${formatValue('c40', currentC40)} clicks`,
+        `• 1Zpresso K-Ultra: ${formatValue('kultra', GRINDERS.kultra.fromC40(currentC40))}`,
+        `• 1Zpresso ZP6 / ZP6S: ${formatValue('zp6', GRINDERS.zp6.fromC40(currentC40))}`,
+        `• Mahlkönig EK43: ${formatValue('ek43', GRINDERS.ek43.fromC40(currentC40))}`,
+        `• Timemore / K1: ${formatValue('k1', GRINDERS.k1.fromC40(currentC40))} clicks`,
+      ].join('\n');
+
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Settings copied to the clipboard!');
+      } catch {
+        showToast('Could not copy settings automatically.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // Initialize the theme from the saved or system preference
+    function initTheme() {
+      const saved = localStorage.getItem('coffee-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('coffee-theme', isDark ? 'dark' : 'light');
+      });
+    }
+
+    // Bind input, slider, and step button events
+    function bindEvents() {
+      document.getElementById('sourceSelect').addEventListener('change', (e) => {
+        highlightActiveCard(e.target.value);
+      });
+
+      document.getElementById('copyBtn').addEventListener('click', copyRecipe);
+
+      Object.keys(GRINDERS).forEach((key) => {
+        const input = document.getElementById(`input-${key}`);
+        const slider = document.getElementById(`slider-${key}`);
+
+        input.addEventListener('focus', () => highlightActiveCard(key));
+
+        input.addEventListener('input', () => {
+          const val = parseFloat(input.value);
+          if (!Number.isFinite(val)) return;
+          highlightActiveCard(key);
+          const c40 = GRINDERS[key].toC40(val);
+          updateAllFromC40(c40, key);
+        });
+
+        slider.addEventListener('input', () => {
+          const val = parseFloat(slider.value);
+          highlightActiveCard(key);
+          input.value = formatValue(key, val);
+          const c40 = GRINDERS[key].toC40(val);
+          updateAllFromC40(c40, key);
+        });
+      });
+
+      document.querySelectorAll('.step-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.target;
+          const step = parseFloat(btn.dataset.step);
+          const input = document.getElementById(`input-${key}`);
+          const current = parseFloat(input.value) || 0;
+          const next = GRINDERS[key].decimals === 0
+            ? Math.round(current + step)
+            : Math.round((current + step) * 10) / 10;
+
+          highlightActiveCard(key);
+          input.value = formatValue(key, next);
+          updateAllFromC40(GRINDERS[key].toC40(next), key);
+        });
+      });
+    }
+
+    initTheme();
+    renderReferenceTable();
+    bindEvents();
+    updateAllFromC40(20, 'c40');
+  </script>
+</body>
+</html>
