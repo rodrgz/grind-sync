@@ -1,0 +1,19 @@
+.github/workflows/pages.yml
+  s_e0632e61b9a6a6::t_930b5bfaf831b0 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "9f964d9db08b636722f91b2c07639d02fa49db1d",
+  "prompts": {},
+  "sessions": {
+    "s_e0632e61b9a6a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ae55-9534-7530-88ab-c28d8edfc2f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Erik Rodriguez <erik@rodgz.com>"
+    }
+  }
+}
